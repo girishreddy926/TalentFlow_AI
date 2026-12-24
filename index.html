@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentFlow AI — Full Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root {
+  --bg:#0b1120; --sidebar:#0f172a; --card:#1e293b; --border:#334155;
+  --text:#f1f5f9; --muted:#94a3b8; --blue:#3b82f6; --teal:#14b8a6;
+  --purple:#a855f7; --green:#22c55e; --orange:#f97316; --red:#ef4444; --yellow:#eab308;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000}
+.login-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px 32px;width:100%;max-width:400px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.login-card .logo{font-size:1.4rem;font-weight:700;text-align:center;margin-bottom:6px}
+.login-card .logo span{background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.login-card .sub{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:28px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px}
+.form-group input,.form-group select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-size:.9rem}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--blue)}
+.btn{border:none;border-radius:8px;padding:10px 16px;font-size:.85rem;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn-primary{background:var(--blue);color:#fff;width:100%;justify-content:center;padding:12px}
+.btn-primary:hover{background:#2563eb}
+.btn-green{background:var(--green);color:#052e16}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--card);color:var(--text)}
+.btn-sm{padding:5px 10px;font-size:.72rem}
+.demo-accounts{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);font-size:.78rem;color:var(--muted)}
+.demo-accounts h4{font-size:.75rem;color:var(--text);margin-bottom:8px}
+.demo-accounts .acc{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(51,65,85,.4);cursor:pointer}
+.demo-accounts .acc:hover{color:var(--blue)}
+.login-error{background:rgba(239,68,68,.15);color:var(--red);padding:8px 12px;border-radius:6px;font-size:.8rem;margin-bottom:12px;display:none}
+#app{display:none}
+.sidebar{width:260px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100}
+.sidebar-header{padding:20px 18px 14px;border-bottom:1px solid var(--border)}
+.sidebar-header .logo{font-size:1.1rem;font-weight:700}
+.sidebar-header .logo span{background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sidebar-header .sub{font-size:.7rem;color:var(--muted);margin-top:3px}
+.nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-section{font-size:.65rem;font-weight:600;color:#64748b;letter-spacing:.05em;padding:10px 10px 4px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:.85rem;color:var(--muted);cursor:pointer;margin-bottom:2px;transition:all .15s}
+.nav-item:hover{background:var(--card);color:var(--text)}
+.nav-item.active{background:linear-gradient(90deg,rgba(59,130,246,.15),transparent);color:var(--blue);font-weight:500}
+.sidebar-footer{padding:14px;border-top:1px solid var(--border);font-size:.78rem}
+.user-chip{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.8rem}
+.main{margin-left:260px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:60px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:rgba(15,23,42,.85);backdrop-filter:blur(10px);position:sticky;top:0;z-index:50}
+.topbar h1{font-size:1.1rem;font-weight:600}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.content{padding:24px;flex:1}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+@media(max-width:1000px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.stat-card .label{font-size:.75rem;color:var(--muted)}
+.stat-card .value{font-size:1.45rem;font-weight:700;margin-top:2px}
+.stat-card .change{font-size:.72rem;color:var(--green);margin-top:4px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.panel-header{padding:13px 18px;border-bottom:1px solid var(--border);font-weight:600;font-size:.92rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{text-align:left;padding:11px 14px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);background:rgba(0,0,0,.2);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid rgba(51,65,85,.45);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.02)}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:.68rem;font-weight:500}
+.badge-green{background:rgba(34,197,94,.15);color:var(--green)}
+.badge-blue{background:rgba(59,130,246,.15);color:var(--blue)}
+.badge-purple{background:rgba(168,85,247,.15);color:var(--purple)}
+.badge-orange{background:rgba(249,115,22,.15);color:var(--orange)}
+.badge-yellow{background:rgba(234,179,8,.15);color:var(--yellow)}
+.badge-red{background:rgba(239,68,68,.15);color:var(--red)}
+.badge-gray{background:rgba(148,163,184,.15);color:var(--muted)}
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.agent-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+.agent-card .id{font-size:.68rem;font-weight:700;color:var(--blue)}
+.agent-card h3{font-size:.9rem;margin:2px 0 4px}
+.agent-card .role{font-size:.72rem;color:var(--muted)}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.status-dot.online{background:var(--green);box-shadow:0 0 6px var(--green)}
+.status-dot.busy{background:var(--orange)}
+.agent-card .kpi{display:flex;gap:8px;margin-top:10px;font-size:.72rem}
+.agent-card .kpi div{background:rgba(0,0,0,.25);padding:5px 8px;border-radius:6px;flex:1;text-align:center}
+.agent-card .kpi strong{display:block;font-size:.9rem}
+.log-list{max-height:400px;overflow-y:auto}
+.log-item{display:grid;grid-template-columns:70px 110px 1fr 70px 70px;gap:8px;padding:9px 14px;border-bottom:1px solid rgba(51,65,85,.4);font-size:.76rem;align-items:center}
+.log-time{color:var(--muted)}
+.view{display:none}.view.active{display:block}
+.status-select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:6px;font-size:.72rem;cursor:pointer;max-width:160px}
+.status-select:focus{outline:none;border-color:var(--blue)}
+.steps-box{background:linear-gradient(135deg,rgba(59,130,246,.12),rgba(168,85,247,.08));border:1px solid rgba(59,130,246,.3);border-radius:12px;padding:16px;margin-bottom:20px;display:none}
+.steps-box.show{display:block;animation:fadeIn .4s}
+.steps-box h3{font-size:.9rem;margin-bottom:10px;color:var(--blue)}
+.steps-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.step-chip{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:.75rem;display:flex;align-items:center;gap:6px}
+.step-chip.done{border-color:var(--green);color:var(--green)}
+.step-chip.current{border-color:var(--blue);color:var(--blue);box-shadow:0 0 12px rgba(59,130,246,.25)}
+.step-arrow{color:var(--muted);font-size:1rem}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:200}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;width:90%;max-width:520px;max-height:85vh;overflow-y:auto;padding:24px}
+.modal h2{font-size:1.1rem;margin-bottom:16px}
+.modal .close{float:right;background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--card);border:1px solid var(--green);padding:12px 18px;border-radius:10px;font-size:.85rem;z-index:300;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:360px}
+.toast.show{display:block;animation:slideIn .3s}
+@keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.progress{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-top:3px}
+.progress-bar{height:100%;border-radius:3px;background:var(--blue)}
+@media(max-width:860px){.sidebar{transform:translateX(-100%)}.main{margin-left:0}}
+.agent-ta{width:100%;background:transparent;color:inherit;border:1px solid var(--border,#334155);border-radius:8px;padding:8px;font:inherit;font-size:.8rem;margin-top:4px;box-sizing:border-box}</style>
+</head>
+<body>
+<div id="login-screen">
+  <div class="login-card">
+    <div class="logo">⚡ <span>TalentFlow AI</span></div>
+    <div class="sub">Autonomous HR & Talent Platform</div><div style="background:rgba(234,179,8,.12);color:#eab308;border-radius:8px;padding:8px 10px;font-size:.72rem;margin-bottom:16px">Prototype build. Sign in with the account provided by your administrator.</div>
+    <div class="login-error" id="login-error">Invalid credentials.</div>
+    <div class="form-group"><label>Username</label><input type="text" id="login-user" placeholder="admin" autocomplete="username"></div>
+    <div class="form-group"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"></div>
+    <div class="form-group"><label>Role</label>
+      <select id="login-role">
+        <option value="admin">Super Admin</option>
+        <option value="company">Company Client (FinCore)</option>
+        <option value="university">University Partner (Nordic Tech)</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">Sign In →</button>
+  </div>
+</div>
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">⚡ <span>TalentFlow AI</span></div>
+      <div class="sub" id="role-label">Super Admin Portal</div>
+    </div>
+    <nav class="nav" id="nav-menu"></nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="avatar" id="user-avatar">SA</div>
+        <div>
+          <div style="font-weight:500;color:var(--text)" id="user-name">Super Admin</div>
+          <div style="font-size:.7rem;cursor:pointer;color:var(--red)" onclick="doLogout()">Sign out</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <h1 id="page-title">Dashboard</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="simulateLive()">▶ Demo Simulation</button><button class="btn btn-ghost btn-sm" onclick="resetDemo()">↺ Reset data</button>
+        <button class="btn btn-primary btn-sm" id="btn-add" onclick="openAddModal()">+ Add Data</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="steps-box" id="steps-box">
+        <h3 id="steps-title">Data Pipeline Steps</h3>
+        <div class="steps-row" id="steps-row"></div>
+      </div>
+      <div class="view active" id="view-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="label">Active Clients</div><div class="value" id="stat-clients">34</div><div class="change" id="stat-clients-sub"></div></div>
+          <div class="stat-card"><div class="label">Revenue (Paid)</div><div class="value" id="stat-rev">$0</div><div class="change" id="stat-rev-sub"></div></div>
+          <div class="stat-card"><div class="label">Leads</div><div class="value" id="stat-leads">0</div><div class="change" id="stat-leads-sub"></div></div>
+          <div class="stat-card"><div class="label">Interviews / Hires</div><div class="value" id="stat-interviews">0</div><div class="change">Sum of the table above</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">Active Client & University Accounts <span style="font-size:.7rem;color:var(--muted);font-weight:400">† summary only, no detail loaded</span></div>
+          <div style="overflow-x:auto"><table><thead><tr>
+            <th>ID</th><th>Organization</th><th>Type</th><th>Verticals</th><th>Roles</th><th>Screened</th><th>Interviews</th><th>Placements</th><th>Billing</th><th>Status</th>
+          </tr></thead><tbody id="clients-tbody"></tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">Recent Agent Activity <span style="font-size:.72rem;color:var(--green);font-weight:400">● Live</span></div>
+          <div class="log-list" id="dash-log"></div>
+        </div>
+      </div>
+      <div class="view" id="view-agents"><div style="color:var(--muted);font-size:.75rem;margin-bottom:12px">KPI numbers on these cards are illustrative sample figures, not live measurements.</div><div class="agents-grid" id="agents-grid"></div></div>
+      <div class="view" id="view-logs">
+        <div class="panel">
+          <div class="panel-header">Activity Log (demo: stored in this browser, editable)
+            <select id="log-filter" onchange="renderLogs()" class="status-select">
+              <option value="all">All Agents</option>
+              <option>EMP-01</option><option>EMP-02</option><option>EMP-03</option><option>EMP-04</option>
+              <option>EMP-05</option><option>EMP-06</option><option>EMP-07</option><option>EMP-08</option>
+            </select>
+          </div>
+          <div class="log-item" style="font-weight:600;color:var(--muted);background:rgba(0,0,0,.2)">
+            <div>Time</div><div>Agent</div><div>Action</div><div>Cost</div><div>Status</div>
+          </div>
+          <div class="log-list" id="full-log" style="max-height:none"></div>
+        </div>
+      </div>
+      <div class="view" id="view-company"><div style="background:rgba(59,130,246,.12);border:1px solid var(--blue);border-radius:8px;padding:9px 12px;font-size:.78rem;margin-bottom:16px">⚖️ AI scores are advisory only. Offers, hires and rejections need human confirmation and are logged with the approver (GDPR Art. 22, EU AI Act: hiring AI is high-risk).</div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="label">Open Roles</div><div class="value" id="co-roles">0</div></div>
+          <div class="stat-card"><div class="label">Candidates Screened</div><div class="value" id="co-screened">340</div></div>
+          <div class="stat-card"><div class="label">AI Interviews</div><div class="value" id="co-interviews">64</div></div>
+          <div class="stat-card"><div class="label">Hires Placed</div><div class="value" id="co-hires">5</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            Candidate Shortlist — FinCore Systems
+            <button class="btn btn-primary btn-sm" onclick="openModal('add-candidate')">+ Add Candidate</button> <button class="btn btn-green btn-sm" onclick="openScreen()">🧠 Screen CV</button>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr>
+            <th>ID</th><th>Candidate</th><th>Role</th><th>CV Match</th><th>AI Score</th><th>Stage / Status</th><th>Change Status</th>
+          </tr></thead><tbody id="candidates-tbody"></tbody></table></div>
+        </div>
+      </div>
+      <div class="view" id="view-university">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="label">Enrolled Students</div><div class="value" id="uni-enrolled">450</div></div>
+          <div class="stat-card"><div class="label">Completion Rate</div><div class="value" id="uni-completion">0%</div></div>
+          <div class="stat-card"><div class="label">Certified</div><div class="value" id="uni-certified">380</div></div>
+          <div class="stat-card"><div class="label">Placed</div><div class="value" id="uni-placed">92</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            Training Cohorts — Nordic Tech University
+            <button class="btn btn-primary btn-sm" onclick="openModal('add-cohort')">+ Add Cohort</button>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr>
+            <th>Cohort</th><th>Program</th><th>Enrolled</th><th>Completion</th><th>Interviews</th><th>Certified</th><th>Placed</th><th>Avg Salary</th>
+          </tr></thead><tbody id="cohorts-tbody"></tbody></table></div>
+        </div>
+      </div>
+      <div class="view" id="view-talent">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="label">In Pipeline</div><div class="value" id="tal-total">1,247</div></div>
+          <div class="stat-card"><div class="label">Interview Ready</div><div class="value" id="tal-ready">186</div></div>
+          <div class="stat-card"><div class="label">Shortlisted</div><div class="value" id="tal-short">23</div></div>
+          <div class="stat-card"><div class="label">Avg Match</div><div class="value" id="tal-avg">0%</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            Talent Pipeline
+            <button class="btn btn-primary btn-sm" onclick="openModal('add-talent')">+ Add Candidate</button> <button class="btn btn-green btn-sm" onclick="openScreen()">🧠 Screen CV</button>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr>
+            <th>Candidate</th><th>Source</th><th>Role</th><th>Match</th><th>Stage</th><th>Change Status</th><th>Agent</th>
+          </tr></thead><tbody id="talent-tbody"></tbody></table></div>
+        </div>
+      </div>
+      <div class="view" id="view-leads">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="label">Total Leads</div><div class="value" id="lead-today">247</div></div>
+          <div class="stat-card"><div class="label">In Email Sequence</div><div class="value" id="lead-emails">512</div></div>
+          <div class="stat-card"><div class="label">Reply Rate</div><div class="value" id="lead-rate">0%</div></div>
+          <div class="stat-card"><div class="label">Demos Booked</div><div class="value" id="lead-demos">4</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            B2B & University Leads
+            <button class="btn btn-primary btn-sm" onclick="openModal('add-lead')">+ Add Lead</button>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr>
+            <th>Organization</th><th>Type</th><th>Source</th><th>Decision Maker</th><th>Score (why)</th><th>Status</th><th>Change Status</th><th>Outreach Agent</th>
+          </tr></thead><tbody id="leads-tbody"></tbody></table></div>
+        </div>
+      </div>
+      <div class="view" id="view-billing">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="label">MRR</div><div class="value">$42,800</div></div>
+          <div class="stat-card"><div class="label">Placement Fees MTD</div><div class="value" id="bill-fees">$25,650</div></div>
+          <div class="stat-card"><div class="label">Outstanding</div><div class="value" id="bill-out">$8,200</div></div>
+          <div class="stat-card"><div class="label">Guarantees Active</div><div class="value">17</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            Invoices & Placement Fees
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-green btn-sm" onclick="downloadBillingPDF()">⬇ Download Billing PDF</button>
+              <button class="btn btn-primary btn-sm" onclick="openModal('add-invoice')">+ New Invoice</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr>
+            <th>Invoice</th><th>Type</th><th>Organization</th><th>Description</th><th>Amount</th><th>Status</th><th>Date</th><th>Change / Action</th>
+          </tr></thead><tbody id="billing-tbody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-overlay"><div class="modal" id="modal-content"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const USERS={admin:{h:'5c073f734b2cfd84e8af9edb52f0e19b580192af0c3bb8b98b3c95a0e47426e0',role:'admin',name:'Super Admin',avatar:'SA'},company:{h:'5b382e2db3a28f27f45f3414575262e11e65fa914d191dfa0d68c1e369cbca9c',role:'company',name:'FinCore HR Manager',avatar:'FC'},uni:{h:'e643dd96cf8c55090d8edd2f691ab396b9bf097cbeb6979b60c448c054945b63',role:'university',name:'Nordic Tech Dean',avatar:'NT'}};
+let currentUser=null;
+function fillLogin(u,p,r){document.getElementById('login-user').value=u;document.getElementById('login-pass').value=p;document.getElementById('login-role').value=r}
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tf-demo:'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function doLogin(){
+  const user=document.getElementById('login-user').value.trim().toLowerCase(),pass=document.getElementById('login-pass').value,role=document.getElementById('login-role').value,err=document.getElementById('login-error');
+  const key=user.includes('@')?user.split('@')[0]:user,account=USERS[key];
+  if(!window.crypto||!crypto.subtle){err.style.display='block';err.textContent='Open this file via https or localhost.';return}
+  if(!account||account.h!==await sha(pass)){err.style.display='block';err.textContent='Invalid credentials. Use demo accounts below.';return}
+  if(key!=='admin'&&account.role!==role){err.style.display='block';err.textContent='Selected role does not match this account.';return}
+  const {h:_h,...safe}=account;currentUser={...safe,role:key==='admin'?role:account.role,key};
+  localStorage.setItem('tf2_user',JSON.stringify(currentUser));showApp();
+}
+function doLogout(){currentUser=null;localStorage.removeItem('tf2_user');document.getElementById('app').style.display='none';document.getElementById('login-screen').style.display='flex';document.getElementById('login-pass').value='';document.getElementById('login-error').style.display='none'}
+function showApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('user-name').textContent=currentUser.name;
+  document.getElementById('user-avatar').textContent=currentUser.avatar;
+  document.getElementById('role-label').textContent=currentUser.role==='admin'?'Super Admin Portal':currentUser.role==='company'?'Company Client Portal — FinCore':'University Partner Portal — Nordic Tech';
+  buildNav();renderAll();
+  if(currentUser.role==='company')switchView('company');
+  else if(currentUser.role==='university')switchView('university');
+  else switchView('dashboard');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('login-screen').style.display!=='none')doLogin()});
+function loadData(key,fb){try{const r=localStorage.getItem('tf2_'+key);return r?JSON.parse(r):fb}catch{return fb}}
+function saveData(key,d){localStorage.setItem('tf2_'+key,JSON.stringify(d))}
+let clients=loadData('clients',[{id:'ACC-101',name:'FinCore Systems Ltd.',type:'Company',verticals:'HR Agency + Interview Ops',roles:8,screened:340,interviews:64,placements:'5 Hires',billing:'$4,500/mo + $12k',status:'Paid'},{id:'ACC-102',name:'Nordic Tech University',type:'University',verticals:'Training & Job Platform',roles:450,screened:450,interviews:210,placements:'92 Placed',billing:'$6,000/mo License',status:'Paid'},{id:'ACC-103',name:'MedHealth Logistics',type:'Company',verticals:'Talent Flow + Job Placement',roles:15,screened:520,interviews:88,placements:'11 Hires',billing:'$3,200/mo + $18.5k',status:'Paid'},{id:'ACC-104',name:'Baltic Business School',type:'University',verticals:'Training & Job Platform',roles:220,screened:220,interviews:95,placements:'44 Placed',billing:'$3,500/mo License',status:'Paid'},{id:'ACC-105',name:'CloudScale Retail',type:'Company',verticals:'Interview Ops Only',roles:12,screened:410,interviews:115,placements:'9 Hires',billing:'$1,800/mo Credits',status:'Active'}]);
+let candidates=loadData('candidates',[{id:'CND-401',name:'A. Kalnins',role:'Senior Python Backend',match:94,score:9.1,stage:'Final Client Interview'},{id:'CND-402',name:'M. Ozolina',role:'Senior Python Backend',match:89,score:8.7,stage:'Shortlisted by AI'},{id:'CND-403',name:'D. Vasilev',role:'DevOps Engineer',match:91,score:8.9,stage:'Offer Sent',salary:65000},{id:'CND-404',name:'E. Berzina',role:'Product Designer',match:86,score:8.6,stage:'Hired',salary:48000}]);
+let cohorts=loadData('cohorts',[{id:'COH-2026-A',track:'Full-Stack Web & AI Engineering',enrolled:180,completion:91,interviews:164,certified:152,placed:48,salary:'$48k'},{id:'COH-2026-B',track:'Data Analytics & FinTech Ops',enrolled:150,completion:88,interviews:130,certified:124,placed:31,salary:'$44k'},{id:'COH-2026-C',track:'Digital Marketing & Growth',enrolled:120,completion:94,interviews:113,certified:104,placed:13,salary:'$38k'}]);
+let talent=loadData('talent',[{name:'A. Kalnins',source:'Job Board',role:'Senior Backend',match:94,stage:'Shortlisted',action:'2h ago',agent:'EMP-07'},{name:'M. Ozolina',source:'Nordic Tech Uni',role:'Senior Backend',match:89,stage:'Shortlisted',action:'4h ago',agent:'EMP-06'},{name:'D. Vasilev',source:'LinkedIn Ad',role:'DevOps',match:91,stage:'Offer',action:'1d ago',agent:'EMP-08'},{name:'E. Berzina',source:'Referral',role:'Product Designer',match:86,stage:'Hired',action:'3d ago',agent:'EMP-08'},{name:'R. Liepins',source:'LinkedIn Ad',role:'DevOps',match:87,stage:'Screened',action:'6h ago',agent:'EMP-06'},{name:'S. Berzina',source:'University Batch',role:'Data Analyst',match:91,stage:'Interview Ready',action:'1h ago',agent:'EMP-06'},{name:'L. Vitola',source:'Job Board',role:'Full-Stack',match:96,stage:'Shortlisted',action:'30m ago',agent:'EMP-07'}]);
+let leads=loadData('leads',[{org:'Baltic Fintech Group',type:'Company',source:'Google Maps',dm:'hr@balticfintech.lv',score:92,status:'Sequence #2',next:'Follow-up email'},{org:'Riga Technical College',type:'University',source:'LinkedIn',dm:'dean@rtc.edu.lv',score:88,status:'Replied',next:'Book demo'},{org:'NordScale SaaS',type:'Company',source:'Instagram',dm:'talent@nordscale.io',score:79,status:'Opened',next:'Wait 24h'},{org:'CloudOps Baltic',type:'Company',source:'Google Search',dm:'ceo@cloudops.ee',score:95,status:'Booked',next:'Discovery call'}]);
+let invoices=loadData('invoices',[{id:'INV-2026-081',type:'Monthly Retainer',org:'FinCore Systems',desc:'Growth HR + Interview Ops',amount:4500,status:'Paid',date:'2026-11-01'},{id:'INV-2026-085',type:'Placement Fee',org:'FinCore Systems',desc:'12% of $48k — Product Designer (CND-404)',amount:5760,status:'Paid',date:'2026-11-18',ref:'CND-404'},{id:'INV-2026-089',type:'Uni License',org:'Nordic Tech University',desc:'Monthly Campus License (450 seats)',amount:6000,status:'Paid',date:'2026-11-15'},{id:'INV-2026-092',type:'Placement Fee',org:'MedHealth Logistics',desc:'15% — Ops Manager Hire',amount:9200,status:'Pending',date:'2026-11-25'},{id:'INV-2026-094',type:'Credit Pack',org:'CloudScale Retail',desc:'50 Interview Credits',amount:1800,status:'Paid',date:'2026-11-20'}]);
+let taskLogs=loadData('logs',[{time:'19:55',agent:'EMP-08',action:'Generated offer packet for CND-403 (D. Vasilev, $65k)',cost:'$0.08',status:'Pending'},{time:'19:48',agent:'EMP-07',action:'Completed 4 AI interviews for FinCore; all 4 scored ≥ 8.5',cost:'$1.80',status:'Pushed'},{time:'19:33',agent:'EMP-06',action:'Parsed 4 CVs for FinCore; all 4 scored ≥ 80%',cost:'$0.55',status:'Verified'},{time:'19:20',agent:'EMP-05',action:'Optimized PostgreSQL vector matching index & Stripe webhook',cost:'$0.29',status:'Deployed'},{time:'19:14',agent:'EMP-04',action:'Deployed Candidate Video Interview Room v2.4',cost:'$0.35',status:'Deployed'},{time:'19:05',agent:'EMP-03',action:"Generated 'AI & Cloud Bootcamp 2026' banner & certificate",cost:'$0.12',status:'Live'},{time:'18:52',agent:'EMP-02',action:'Sent tailored email sequence #1 to 4 leads',cost:'$0.18',status:'Delivered'},{time:'18:45',agent:'EMP-01',action:'Scraped 3 companies & 1 university',cost:'$0.42',status:'Queued'}]);
+const agents=[{id:'EMP-01',name:'Lead Gen Agent',role:'Growth & Scraping',status:'online',kpi1:'247',kpi1l:'Leads today',kpi2:'98%',kpi2l:'Valid rate',desc:'Scrapes Google Maps, LinkedIn, IG, FB for hiring companies & universities.'},{id:'EMP-02',name:'B2B & Uni Outreach',role:'Growth & Scraping',status:'busy',kpi1:'512',kpi1l:'Emails today',kpi2:'4',kpi2l:'Demos booked',desc:'Personalized cold email sequences to companies and universities.'},{id:'EMP-03',name:'Graphics & Brand UI',role:'Tech Pod',status:'online',kpi1:'14',kpi1l:'Assets today',kpi2:'100%',kpi2l:'Brand lock',desc:'Brand assets, job banners, certificates, Figma systems.'},{id:'EMP-04',name:'Frontend Developer',role:'Tech Pod',status:'online',kpi1:'3',kpi1l:'PRs today',kpi2:'98',kpi2l:'Lighthouse',desc:'Agency site, Job Board, LMS, Client & Candidate portals.'},{id:'EMP-05',name:'Backend & DB Architect',role:'Tech Pod',status:'online',kpi1:'99.9%',kpi1l:'Uptime',kpi2:'142ms',kpi2l:'Avg query',desc:'PostgreSQL, Auth, Stripe, ATS matching, webhooks.'},{id:'EMP-06',name:'Talent Flow Specialist',role:'Screening Pod',status:'busy',kpi1:'312',kpi1l:'CVs today',kpi2:'81%',kpi2l:'Avg match',desc:'CV parsing, skill scoring, talent pool routing.'},{id:'EMP-07',name:'AI Interview Operator',role:'Screening Pod',status:'busy',kpi1:'47',kpi1l:'Interviews',kpi2:'8.4',kpi2l:'Avg score',desc:'Voice/video/chat interviews + scorecard generation.'},{id:'EMP-08',name:'Placement Ops',role:'Fulfillment',status:'online',kpi1:'100%',kpi1l:'SLA',kpi2:'6',kpi2l:'Offers today',desc:'Onboarding, 90-day guarantees, university cohorts, invoicing.'}];
+
+const setT=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+function clean(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clampNum(id,min,max,def,dec){let v=parseFloat(document.getElementById(id).value);if(isNaN(v))v=def;v=Math.min(max,Math.max(min,v));return dec?Math.round(v*10)/10:Math.round(v)}
+function c2t(st){return st==='Hired'?'Hired':st==='Offer Sent'?'Offer':(st==='Shortlisted by AI'||st==='Final Client Interview')?'Shortlisted':st==='Interview Ready'?'Interview Ready':st==='Screened'?'Screened':st==='Rejected'?'Rejected':'Applied'}
+function t2c(st,cur){if(c2t(cur)===st)return cur;return{Applied:'Applied',Screened:'Screened','Interview Ready':'Interview Ready',Shortlisted:'Shortlisted by AI',Offer:'Offer Sent',Hired:'Hired',Rejected:'Rejected'}[st]||cur}
+function humanOK(st){return !['Rejected','Offer Sent','Offer','Hired'].includes(st)||confirm('Human review required: AI scores are advisory only. Confirm that a person approved "'+st+'" for this candidate.')}
+function feeInvoice(c){
+  if(invoices.some(i=>i.ref===c.id))return;
+  const sal=+c.salary||parseInt(prompt('Annual salary (USD) for '+c.name+'? Needed for the 12% placement fee.'));
+  if(!sal||sal<=0)return showToast('No salary entered: fee invoice not created');
+  c.salary=sal;saveData('candidates',candidates);
+  const id='INV-2026-'+(100+invoices.length),amt=Math.round(sal*0.12);
+  invoices.unshift({id,type:'Placement Fee',org:'FinCore Systems',desc:'12% of '+fmt(sal)+' — '+c.role+' ('+c.id+')',amount:amt,status:'Pending',date:new Date().toISOString().slice(0,10),ref:c.id});
+  saveData('invoices',invoices);addLog('EMP-08','Placement invoice '+id+' created for '+c.name+' ('+fmt(amt)+')','$0.03','Pending');renderBilling();
+}
+function resetDemo(){Object.keys(localStorage).filter(k=>k.startsWith('tf2_')&&k!=='tf2_user').forEach(k=>localStorage.removeItem(k));location.reload()}
+function liveClients(){
+  const hasAI=c=>typeof c.score==='number'&&c.score>0,sum=k=>cohorts.reduce((a,c)=>a+(+c[k]||0),0);
+  const fees=invoices.filter(i=>i.type==='Placement Fee'&&i.org.toLowerCase().includes('fincore')).reduce((a,i)=>a+i.amount,0);
+  return clients.map(c=>{
+    if(c.id==='ACC-101')return{...c,roles:new Set(candidates.map(x=>x.role)).size,screened:candidates.length,interviews:candidates.filter(hasAI).length,placements:candidates.filter(x=>x.stage==='Hired').length+' Hires',billing:'$4,500/mo + '+fmt(fees)};
+    if(c.id==='ACC-102')return{...c,roles:sum('enrolled'),screened:sum('enrolled'),interviews:sum('interviews'),placements:sum('placed')+' Placed'};
+    return{...c,name:c.name+' †'};
+  });
+}
+function renderStats(){
+  const L=liveClients(),n=x=>parseInt(x)||0,sum=k=>cohorts.reduce((a,c)=>a+(+c[k]||0),0),en=sum('enrolled');
+  const paid=invoices.filter(i=>i.status==='Paid').reduce((a,i)=>a+i.amount,0),pend=invoices.filter(i=>i.status==='Pending').reduce((a,i)=>a+i.amount,0);
+  const rep=leads.filter(l=>['Replied','Booked','Closed'].includes(l.status)).length,hasAI=c=>typeof c.score==='number'&&c.score>0;
+  setT('stat-clients',L.length);setT('stat-clients-sub',L.filter(c=>c.type==='Company').length+' Cos · '+L.filter(c=>c.type==='University').length+' Unis');
+  setT('stat-rev',fmt(paid));setT('stat-rev-sub','Pending: '+fmt(pend));
+  setT('stat-leads',leads.length);setT('stat-leads-sub',rep+' replied or booked');
+  setT('stat-interviews',L.reduce((a,c)=>a+n(c.interviews),0)+' / '+L.reduce((a,c)=>a+n(c.placements),0));
+  setT('co-roles',new Set(candidates.map(x=>x.role)).size);setT('co-screened',candidates.length);setT('co-interviews',candidates.filter(hasAI).length);setT('co-hires',candidates.filter(x=>x.stage==='Hired').length);
+  setT('uni-enrolled',en);setT('uni-certified',sum('certified'));setT('uni-placed',sum('placed'));setT('uni-completion',en?Math.round(cohorts.reduce((a,c)=>a+c.enrolled*c.completion,0)/en)+'%':'0%');
+  setT('tal-total',talent.length);setT('tal-ready',talent.filter(t=>t.stage==='Interview Ready').length);setT('tal-short',talent.filter(t=>t.stage==='Shortlisted').length);setT('tal-avg',talent.length?Math.round(talent.reduce((a,t)=>a+t.match,0)/talent.length)+'%':'0%');
+  setT('lead-today',leads.length);setT('lead-emails',leads.filter(l=>l.status.includes('Sequence')).length);setT('lead-rate',leads.length?Math.round(rep/leads.length*100)+'%':'0%');setT('lead-demos',leads.filter(l=>l.status==='Booked').length);
+  renderClients();
+}
+const LEAD_STATUSES=['New','Opened','Sequence #1','Sequence #2','Replied','Booked','Closed'];
+const CAND_STAGES=['Applied','Screened','Interview Ready','Shortlisted by AI','Final Client Interview','Offer Sent','Hired','Rejected'];
+const TALENT_STAGES=['Applied','Screened','Interview Ready','Shortlisted','Offer','Hired','Rejected'];
+const INV_STATUSES=['Pending','Paid','Overdue','Cancelled'];
+const titles={dashboard:'Super Admin Dashboard',agents:'8-Agent Roster',logs:'Live Task Log',company:'Company Client Portal — FinCore',university:'University Partner Portal — Nordic Tech',talent:'Talent Flow Pipeline',leads:'Leads & Outreach',billing:'Billing & Fees'};
+function buildNav(){
+  const role=currentUser.role;let items='';
+  if(role==='admin'){items=`<div class="nav-section">Main</div><div class="nav-item active" data-view="dashboard"><span>📊</span> Super Admin</div><div class="nav-item" data-view="agents"><span>🤖</span> 8-Agent Roster</div><div class="nav-item" data-view="logs"><span>📜</span> Live Task Log</div><div class="nav-section">Portals</div><div class="nav-item" data-view="company"><span>🏢</span> Company Portal</div><div class="nav-item" data-view="university"><span>🎓</span> University Portal</div><div class="nav-item" data-view="talent"><span>👥</span> Talent Flow</div><div class="nav-section">Operations</div><div class="nav-item" data-view="leads"><span>🎯</span> Leads & Outreach</div><div class="nav-item" data-view="billing"><span>💳</span> Billing & Fees</div>`}
+  else if(role==='company'){items=`<div class="nav-section">Your Portal</div><div class="nav-item active" data-view="company"><span>🏢</span> Candidates & Interviews</div><div class="nav-item" data-view="billing"><span>💳</span> Invoices</div>`}
+  else{items=`<div class="nav-section">Your Portal</div><div class="nav-item active" data-view="university"><span>🎓</span> Cohorts & Placements</div><div class="nav-item" data-view="talent"><span>👥</span> Student Pipeline</div><div class="nav-item" data-view="billing"><span>💳</span> License Billing</div>`}
+  document.getElementById('nav-menu').innerHTML=items;
+  document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('click',()=>switchView(el.dataset.view)));
+}
+function switchView(view){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelector(`.nav-item[data-view="${view}"]`)?.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view)?.classList.add('active');
+  document.getElementById('page-title').textContent=titles[view]||view;
+  document.getElementById('steps-box').classList.remove('show');
+}
+function renderAll(){renderClients();renderAgents();renderLogs();renderCandidates();renderCohorts();renderTalent();renderLeads();renderBilling()}
+function renderClients(){document.getElementById('clients-tbody').innerHTML=liveClients().map(c=>`<tr><td><code>${c.id}</code></td><td><strong>${c.name}</strong><div style="font-size:.65rem;color:var(--muted);max-width:260px">${c.summary||''}</div></td><td><span class="badge ${c.type==='Company'?'badge-blue':'badge-purple'}">${c.type}</span></td><td style="font-size:.72rem">${c.verticals}</td><td>${c.roles}</td><td>${c.screened}</td><td>${c.interviews}</td><td>${c.placements}</td><td style="font-size:.72rem">${c.billing}</td><td><span class="badge badge-green">${c.status}</span></td></tr>`).join('')}
+function renderAgents(){document.getElementById('agents-grid').innerHTML=agents.map(a=>`<div class="agent-card"><div style="display:flex;justify-content:space-between"><div><div class="id">${a.id}</div><h3>${a.name}</h3><div class="role">${a.role}</div></div><div style="font-size:.72rem"><span class="status-dot ${a.status}"></span>${a.status}</div></div><p style="font-size:.75rem;color:var(--muted);margin:6px 0">${a.desc}</p><div class="kpi"><div><strong>${a.kpi1}</strong>${a.kpi1l}</div><div><strong>${a.kpi2}</strong>${a.kpi2l}</div></div></div>`).join('')}
+function renderLogs(){const filter=document.getElementById('log-filter')?.value||'all';const list=filter==='all'?taskLogs:taskLogs.filter(l=>l.agent===filter);const html=list.map(l=>`<div class="log-item"><div class="log-time">${l.time}</div><div><span class="badge badge-blue">${l.agent}</span></div><div>${l.action}</div><div style="color:var(--muted)">${l.cost}</div><div><span class="badge badge-green">${l.status}</span></div></div>`).join('');document.getElementById('dash-log').innerHTML=html;document.getElementById('full-log').innerHTML=html||'<div style="padding:20px;color:var(--muted)">No matching logs</div>';renderStats()}
+function renderCandidates(){document.getElementById('candidates-tbody').innerHTML=candidates.map((c,idx)=>`<tr><td><code>${c.id}</code></td><td><strong>${c.name}</strong><div style="font-size:.65rem;color:var(--muted);max-width:260px">${c.summary||''}</div></td><td>${c.role}</td><td><div style="display:flex;align-items:center;gap:6px">${c.match}%<div class="progress" style="width:50px"><div class="progress-bar" style="width:${c.match}%"></div></div></div></td><td><strong style="color:${c.score>=9?'var(--green)':c.score>=8?'var(--blue)':'var(--orange)'}">${c.score}</strong></td><td><span class="badge ${badgeForStage(c.stage)}">${c.stage}</span></td><td><select class="status-select" onchange="changeCandStatus(${idx},this.value)">${CAND_STAGES.map(s=>`<option value="${s}" ${s===c.stage?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}
+function renderCohorts(){document.getElementById('cohorts-tbody').innerHTML=cohorts.map(c=>`<tr><td><code>${c.id}</code></td><td>${c.track}</td><td>${c.enrolled}</td><td><div style="display:flex;align-items:center;gap:6px">${c.completion}%<div class="progress" style="width:50px"><div class="progress-bar" style="width:${c.completion}%;background:var(--green)"></div></div></div></td><td>${c.interviews}</td><td>${c.certified}</td><td><strong>${c.placed}</strong></td><td>${c.salary}</td></tr>`).join('')}
+function renderTalent(){document.getElementById('talent-tbody').innerHTML=talent.map((t,idx)=>`<tr><td><strong>${t.name}</strong></td><td>${t.source}</td><td>${t.role}</td><td><strong style="color:${t.match>=90?'var(--green)':t.match>=80?'var(--blue)':'var(--orange)'}">${t.match}%</strong></td><td><span class="badge ${badgeForStage(t.stage)}">${t.stage}</span></td><td><select class="status-select" onchange="changeTalentStatus(${idx},this.value)">${TALENT_STAGES.map(s=>`<option value="${s}" ${s===t.stage?'selected':''}>${s}</option>`).join('')}</select></td><td><span class="badge badge-blue">${t.agent}</span></td></tr>`).join('')}
+function renderLeads(){document.getElementById('leads-tbody').innerHTML=leads.map((l,idx)=>`<tr><td><strong>${l.org}</strong></td><td><span class="badge ${l.type==='Company'?'badge-blue':'badge-purple'}">${l.type}</span></td><td>${l.source}</td><td style="font-size:.72rem">${l.dm}</td><td><strong>${l.score}</strong><div style="font-size:.62rem;color:var(--muted);max-width:170px">${l.why||''}</div></td><td><span class="badge badge-yellow">${l.status}</span></td><td><select class="status-select" onchange="changeLeadStatus(${idx},this.value)">${LEAD_STATUSES.map(s=>`<option value="${s}" ${s===l.status?'selected':''}>${s}</option>`).join('')}</select></td><td><button class="btn btn-primary btn-sm" onclick="outreach(${idx})">✉ Outreach</button></td></tr>`).join('')}
+function renderBilling(){
+  let list=invoices;
+  if(currentUser.role==='company')list=invoices.filter(i=>i.org.toLowerCase().includes('fincore'));
+  if(currentUser.role==='university')list=invoices.filter(i=>i.org.toLowerCase().includes('nordic'));
+  document.getElementById('billing-tbody').innerHTML=list.map((i)=>{
+    const realIdx=invoices.indexOf(i);
+    return `<tr><td><code>${i.id}</code></td><td>${i.type}</td><td>${i.org}</td><td style="font-size:.75rem">${i.desc}</td><td><strong>$${i.amount.toLocaleString()}</strong></td><td><span class="badge ${i.status==='Paid'?'badge-green':i.status==='Pending'?'badge-orange':'badge-red'}">${i.status}</span></td><td>${i.date}</td><td><select class="status-select" onchange="changeInvoiceStatus(${realIdx},this.value)">${INV_STATUSES.map(s=>`<option value="${s}" ${s===i.status?'selected':''}>${s}</option>`).join('')}</select>${i.status==='Pending'&&currentUser.role==='admin'?` <button class="btn btn-green btn-sm" onclick="changeInvoiceStatus(${realIdx},'Paid')">Approve</button>`:''}</td></tr>`;
+  }).join('');
+  if(currentUser.role!=='admin')document.querySelectorAll('#billing-tbody select').forEach(x=>x.disabled=true);
+}
+function badgeForStage(s){if(s.includes('Hired')||s==='Hired')return'badge-green';if(s.includes('Offer')||s==='Offer')return'badge-blue';if(s.includes('Shortlist')||s.includes('Final'))return'badge-purple';if(s.includes('Interview'))return'badge-blue';if(s.includes('Reject'))return'badge-red';return'badge-gray'}
+function showSteps(title,steps,currentIdx){
+  const box=document.getElementById('steps-box');
+  document.getElementById('steps-title').textContent=title;
+  document.getElementById('steps-row').innerHTML=steps.map((s,i)=>{
+    const cls=i<currentIdx?'done':i===currentIdx?'current':'';
+    const icon=i<currentIdx?'✓':i===currentIdx?'●':'○';
+    return `<div class="step-chip ${cls}">${icon} ${s}</div>${i<steps.length-1?'<span class="step-arrow">→</span>':''}`;
+  }).join('');
+  box.classList.add('show');
+}
+function changeLeadStatus(idx,newStatus){
+  const old=leads[idx].status;leads[idx].status=newStatus;
+  const nextMap={'New':'Start sequence','Opened':'Send follow-up','Sequence #1':'Send sequence #2','Sequence #2':'Wait for reply','Replied':'Book demo','Booked':'Discovery call','Closed':'Archived'};
+  leads[idx].next=nextMap[newStatus]||'—';saveData('leads',leads);
+  addLog('EMP-02',`Lead status changed: ${leads[idx].org}  ${old} → ${newStatus}`,'$0.00','Updated');
+  renderLeads();renderLogs();
+  showSteps(`Lead Pipeline — ${leads[idx].org}`,LEAD_STATUSES,LEAD_STATUSES.indexOf(newStatus));
+  showToast(`Status updated: ${old} → ${newStatus}`);
+}
+function changeCandStatus(idx,newStatus){
+  if(!humanOK(newStatus)){renderCandidates();return}
+  const old=candidates[idx].stage;candidates[idx].stage=newStatus;saveData('candidates',candidates);if(newStatus==='Hired')feeInvoice(candidates[idx]);
+  const t=talent.find(x=>x.name===candidates[idx].name);
+  if(t){t.stage=c2t(newStatus);t.action='Just now';saveData('talent',talent)}
+  addLog('EMP-07',`Candidate stage changed: ${candidates[idx].name}  ${old} → ${newStatus} · by ${currentUser.name}`,'$0.00','Updated');
+  renderCandidates();renderTalent();renderLogs();
+  showSteps(`Candidate Pipeline — ${candidates[idx].name}`,CAND_STAGES,CAND_STAGES.indexOf(newStatus));
+  showToast(`Stage updated: ${old} → ${newStatus}`);
+}
+function changeTalentStatus(idx,newStatus){
+  if(!humanOK(newStatus)){renderTalent();return}
+  const old=talent[idx].stage;talent[idx].stage=newStatus;talent[idx].action='Just now';saveData('talent',talent);
+  const c=candidates.find(x=>x.name===talent[idx].name);
+  if(c){c.stage=t2c(newStatus,c.stage);saveData('candidates',candidates);if(newStatus==='Hired')feeInvoice(c)}
+  addLog('EMP-06',`Talent stage changed: ${talent[idx].name}  ${old} → ${newStatus} · by ${currentUser.name}`,'$0.00','Updated');
+  renderTalent();renderCandidates();renderLogs();
+  showSteps(`Talent Pipeline — ${talent[idx].name}`,TALENT_STAGES,TALENT_STAGES.indexOf(newStatus));
+  showToast(`Stage updated: ${old} → ${newStatus}`);
+}
+function changeInvoiceStatus(idx,newStatus){if(currentUser.role!=='admin'){renderBilling();return showToast('Only admin can change invoice status')}
+  const old=invoices[idx].status;invoices[idx].status=newStatus;saveData('invoices',invoices);
+  addLog('EMP-08',`Invoice ${invoices[idx].id} status: ${old} → ${newStatus}`,'$0.00',newStatus);
+  renderBilling();renderLogs();
+  showSteps(`Invoice Lifecycle — ${invoices[idx].id}`,INV_STATUSES,INV_STATUSES.indexOf(newStatus));
+  showToast(`Invoice ${invoices[idx].id}: ${old} → ${newStatus}`);
+}
+function addLog(agent,action,cost,status){taskLogs.unshift({time:nowTime(),agent,action,cost,status});saveData('logs',taskLogs)}
+function openAddModal(){const view=document.querySelector('.view.active')?.id?.replace('view-','')||'leads';if(view==='leads')openModal('add-lead');else if(view==='talent'||view==='company')openModal('add-candidate');else if(view==='university')openModal('add-cohort');else if(view==='billing')openModal('add-invoice');else openModal('add-lead')}
+
+const SKILLS=['python','java','javascript','typescript','node','react','angular','sql','postgresql','mysql','mongodb','aws','azure','gcp','docker','kubernetes','terraform','ansible','jenkins','ci/cd','git','linux','bash','pyspark','spark','databricks','data factory','airflow','kafka','microservices','django','flask','spring','c#','.net','splunk','kibana','grafana','prometheus','devops','sre','agile','scrum','figma','tableau','power bi','excel','machine learning','nlp'];
+function scoreLead(org,type,source,dm,size){let s=30;const w=[],add=(n,t)=>{s+=n;w.push((n>0?'+':'')+n+' '+t)};
+ add({'Referral':20,'LinkedIn':15,'Google Search':10,'Google Maps':8}[source]||4,'source '+source);add(type==='University'?15:10,type.toLowerCase());
+ add(/@/.test(dm)&&!/gmail|yahoo|outlook|hotmail|^contact@/i.test(dm)?15:0,'named business email');add({'1-50':5,'51-250':12,'250+':20}[size]||5,size+' staff');
+ if(/tech|software|cloud|data|fintech|systems|digital|ai\b/i.test(org))add(10,'tech hiring demand');return{score:Math.min(100,s),why:w.join(', ')}}
+function outreach(i){const l=leads[i],step=l.status.includes('Sequence #2')?3:l.status.includes('Sequence #1')?2:1,me=currentUser.name,co='TalentFlow AI',uni=l.type==='University';
+ const T={1:[uni?`Placing ${l.org} graduates into jobs`:`Hiring faster at ${l.org}`,uni?`Hello,\n\nI'm ${me} from ${co}. We train and certify graduates and match them to employers. We would like to explore a placement partnership with ${l.org}.\n\nWould a 20-minute call next week suit you?\n\nBest regards,\n${me}`:`Hello,\n\nI'm ${me} from ${co}. We screen CVs against your role requirements and send a shortlist with clear reasons, so your team only interviews strong matches.\n\nCould we show you a 15-minute demo this week?\n\nBest regards,\n${me}`],2:[`Following up: ${l.org}`,`Hello,\n\nA quick follow-up on my earlier note. I can show how shortlisting works using a sample role from ${l.org}.\n\nBest regards,\n${me}`],3:[`Last note from ${co}`,`Hello,\n\nThis is my last message so I do not fill your inbox. If hiring support becomes useful, just reply and we will set up a demo.\n\nBest regards,\n${me}`]}[step];
+ document.getElementById('modal-content').innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>Outreach Agent (EMP-02)</h2><div style="font-size:.78rem;margin-bottom:8px"><b>To:</b> ${l.dm}<br><b>Sequence step:</b> ${step} of 3<br><b>Why this lead:</b> ${l.why||('score '+l.score)}</div><div class="form-group"><label>Subject</label><input id="o-sub" class="agent-ta" value="${T[0].replace(/"/g,'&quot;')}"></div><div class="form-group"><label>Message (edit before sending)</label><textarea id="o-body" rows="9" class="agent-ta">${T[1]}</textarea></div><button class="btn btn-primary" style="width:100%;margin-bottom:6px" onclick="mailOut(${i})">Open in my email app</button><button class="btn btn-green" style="width:100%" onclick="markSent(${i},${step})">Mark as sent</button>`;
+ document.getElementById('modal-overlay').classList.add('open')}
+function mailOut(i){location.href='mailto:'+leads[i].dm+'?subject='+encodeURIComponent(document.getElementById('o-sub').value)+'&body='+encodeURIComponent(document.getElementById('o-body').value)}
+function markSent(i,step){const l=leads[i],tgt='Sequence #'+Math.min(step,2);closeModal();if(l.status!==tgt)changeLeadStatus(i,tgt);addLog('EMP-02',`Outreach email ${step}/3 sent to ${l.org} (${l.dm})`,'$0.00','Sent');renderLogs();showToast('Outreach logged for '+l.org)}
+function analyse(jd,cv){const J=jd.toLowerCase(),C=cv.toLowerCase(),has=(t,k)=>new RegExp('(^|[^a-z0-9+#])'+k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'($|[^a-z0-9+#])').test(t);
+ const req=SKILLS.filter(k=>has(J,k)),got=req.filter(k=>has(C,k)),miss=req.filter(k=>!got.includes(k));
+ const yrs=t=>{const a=[...t.matchAll(/(\d{1,2})\+?\s*(?:years|yrs)/g)].map(m=>+m[1]);return a.length?Math.max(...a):0},needY=yrs(J),hasY=yrs(C),edu=/bachelor|master|degree|university|\bb\.?sc\b|\bm\.?sc\b/.test(C);
+ const sp=req.length?got.length/req.length:0.5,yp=needY?Math.min(1,hasY/needY):1;return{req,got,miss,needY,hasY,edu,match:Math.round(100*(0.7*sp+0.2*yp+0.1*(edu?1:0)))}}
+function openScreen(){document.getElementById('modal-content').innerHTML=`<button class="close" onclick="closeModal()">×</button><h2>CV Screening Agent (EMP-06)</h2><div class="form-group"><label>Candidate name</label><input id="s-name"></div><div class="form-group"><label>Target role</label><input id="s-role" placeholder="Senior DevOps Engineer"></div><div class="form-group"><label>Load sample</label><select onchange="loadSample(this.value)"><option value="">choose…</option><option value="1">Strong fit</option><option value="2">Weak fit</option></select></div><div class="form-group"><label>Job description</label><textarea id="s-jd" rows="4" class="agent-ta"></textarea></div><div class="form-group"><label>CV text (paste, or choose a .txt file)</label><input type="file" accept=".txt" onchange="readCV(this)"><textarea id="s-cv" rows="6" class="agent-ta"></textarea></div><button class="btn btn-primary" style="width:100%" onclick="runScreen()">Run screening agent</button><div id="s-out"></div>`;document.getElementById('modal-overlay').classList.add('open')}
+function loadSample(v){const jd='Senior DevOps Engineer. 5+ years of experience required. Must have Azure, Docker, Kubernetes, Terraform, CI/CD, Python, Linux, Git and Splunk. Bachelor degree preferred.',S={1:[jd,'Anna Berzina. Senior DevOps engineer with 8+ years of experience. Azure, Docker, CI/CD pipelines, Python, Linux, Git, Splunk and Kibana monitoring. B.E. degree in electronics.'],2:[jd,'Marketing assistant with 2 years of experience in social media and Excel. Bachelor degree in business.']};if(!S[v])return;document.getElementById('s-jd').value=S[v][0];document.getElementById('s-cv').value=S[v][1];if(!document.getElementById('s-name').value)document.getElementById('s-name').value=v==='1'?'A. Berzina':'T. Example';if(!document.getElementById('s-role').value)document.getElementById('s-role').value='Senior DevOps Engineer'}
+function readCV(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>document.getElementById('s-cv').value=r.result;r.readAsText(f)}
+function runScreen(){const jd=document.getElementById('s-jd').value,cv=document.getElementById('s-cv').value;if(jd.length<20||cv.length<20)return showToast('Add a job description and CV text first');
+ const r=analyse(jd,cv),name=clean(document.getElementById('s-name').value.trim())||'Candidate',st=r.match>=80?'Interview Ready':r.match>=50?'Screened':'Applied';
+ r.summary=`${name} shows ${r.hasY?r.hasY+' years':'no stated years'} of experience and covers ${r.got.length} of ${r.req.length} required skills${r.got.length?' ('+r.got.slice(0,5).join(', ')+')':''}. ${r.miss.length?'Gaps: '+r.miss.slice(0,4).join(', ')+'.':'No required skills missing.'}`;window._scr=r;
+ const chip=(a,c)=>a.map(x=>`<span class="badge" style="background:${c}22;color:${c};margin:2px">${x}</span>`).join('')||'none';
+ document.getElementById('s-out').innerHTML=`<h3 style="margin:14px 0 4px">Match ${r.match}% → ${st}</h3><div>Matched: ${chip(r.got,'#22c55e')}</div><div>Missing: ${chip(r.miss,'#ef4444')}</div><p style="font-size:.78rem">Experience: ${r.hasY} years found, ${r.needY||'none'} requested. Education: ${r.edu?'found':'not found'}.<br>${r.summary}</p><p style="font-size:.68rem;color:var(--muted)">Score = 70% skills + 20% experience + 10% education. Rule-based keyword analysis, not a language model. A person reviews every shortlist.</p><button class="btn btn-green" style="width:100%" onclick="addScreened()">Add to pipeline</button>`}
+function addScreened(){const r=window._scr;if(!r)return;const name=clean(document.getElementById('s-name').value.trim()),role=clean(document.getElementById('s-role').value.trim())||'General';if(!name)return showToast('Candidate name required');
+ const id='CND-'+(400+candidates.length+1),match=r.match,stage=match>=80?'Interview Ready':match>=50?'Screened':'Applied';
+ candidates.unshift({id,name,role,match,score:'—',stage,salary:0,summary:r.summary});talent.unshift({name,source:'Job Board',role,match,stage:c2t(stage),action:'Just now',agent:'EMP-06'});saveData('candidates',candidates);saveData('talent',talent);
+ addLog('EMP-06',`CV analysed for ${name}: ${r.got.length}/${r.req.length} required skills, match ${match}% → ${stage}`,'$0.00','Verified');closeModal();renderCandidates();renderTalent();renderLogs();showSteps(`Candidate Pipeline — ${name}`,CAND_STAGES,CAND_STAGES.indexOf(stage));showToast(`${name} added: match ${match}%`)}
+function openModal(type){
+  const content=document.getElementById('modal-content');let html='';
+  if(type==='add-lead'){html=`<button class="close" onclick="closeModal()">×</button><h2>Add New Lead</h2><div class="form-group"><label>Organization Name</label><input id="f-org" placeholder="e.g. Baltic Cloud Systems"></div><div class="form-group"><label>Type</label><select id="f-type"><option>Company</option><option>University</option></select></div><div class="form-group"><label>Source</label><select id="f-source"><option>Google Maps</option><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>Google Search</option></select></div><div class="form-group"><label>Decision Maker Email</label><input id="f-dm" placeholder="hr@company.com"></div><div class="form-group"><label>Company size (employees)</label><select id="f-size"><option>1-50</option><option selected>51-250</option><option>250+</option></select></div><div style="font-size:.7rem;color:var(--muted);margin-bottom:8px">The Lead Scoring agent calculates the score from source, type, contact quality, size and industry.</div><button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="insertLead()">Insert Lead → EMP-01 / EMP-02</button>`}
+  else if(type==='add-candidate'||type==='add-talent'){html=`<button class="close" onclick="closeModal()">×</button><h2>Add Candidate</h2><div class="form-group"><label>Full Name</label><input id="f-name" placeholder="J. Ozols"></div><div class="form-group"><label>Target Role</label><input id="f-role" placeholder="Senior Backend Engineer"></div><div class="form-group"><label>Source</label><select id="f-source"><option>Job Board</option><option>University Batch</option><option>LinkedIn Ad</option><option>Referral</option></select></div><div class="form-group"><label>CV Match Score %</label><input id="f-match" type="number" value="88" min="0" max="100"></div><div class="form-group"><label>AI Interview Score (0 = not interviewed yet)</label><input id="f-aiscore" type="number" step="0.1" value="0" min="0" max="10"></div><div class="form-group"><label>Offer Salary USD (optional, used for 12% fee)</label><input id="f-salary" type="number" min="0"></div><button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="insertCandidate()">Insert → EMP-06 / EMP-07 Pipeline</button>`}
+  else if(type==='add-cohort'){html=`<button class="close" onclick="closeModal()">×</button><h2>Add Training Cohort</h2><div class="form-group"><label>Cohort ID</label><input id="f-cid" placeholder="COH-2026-D"></div><div class="form-group"><label>Program Track</label><input id="f-track" placeholder="Cloud Engineering & DevOps"></div><div class="form-group"><label>Enrolled Students</label><input id="f-enrolled" type="number" value="100"></div><button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="insertCohort()">Create Cohort</button>`}
+  else if(type==='add-invoice'){html=`<button class="close" onclick="closeModal()">×</button><h2>Create Invoice</h2><div class="form-group"><label>Type</label><select id="f-itype"><option>Placement Fee</option><option>Monthly Retainer</option><option>Uni License</option><option>Credit Pack</option></select></div><div class="form-group"><label>Organization</label><input id="f-iorg" value="${currentUser.role==='company'?'FinCore Systems':currentUser.role==='university'?'Nordic Tech University':'FinCore Systems'}"></div><div class="form-group"><label>Description</label><input id="f-idesc" placeholder="12% fee — Senior Hire"></div><div class="form-group"><label>Amount (USD)</label><input id="f-iamount" type="number" value="5000"></div><button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="insertInvoice()">Create Invoice → EMP-08</button>`}
+  content.innerHTML=html;document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open')}
+document.getElementById('modal-overlay').addEventListener('click',e=>{if(e.target.id==='modal-overlay')closeModal()});
+function nowTime(){const d=new Date();return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+function insertLead(){
+  const org=clean(document.getElementById('f-org').value.trim());if(!org)return showToast('Organization name required');
+  const type=document.getElementById('f-type').value,source=document.getElementById('f-source').value,dm=clean(document.getElementById('f-dm').value.trim())||('contact@'+org.toLowerCase().replace(/\s+/g,'')+'.com');
+  const ls=scoreLead(org,type,source,dm,document.getElementById('f-size').value),score=ls.score;leads.unshift({org,type,source,dm,score,why:ls.why,status:'New',next:'Start sequence'});saveData('leads',leads);
+  addLog('EMP-01',`New lead scored: ${org} = ${score} (${ls.why})`,'$0.00','Queued');
+  if(score>=70)addLog('EMP-02',`Outreach draft ready for ${org}: review and send from the Leads table`,'$0.04','Queued');
+  
+  closeModal();renderLeads();renderLogs();
+  showSteps(`New Lead Pipeline — ${org}`,LEAD_STATUSES,0);
+  showToast(`Lead "${org}" inserted — EMP-01 & EMP-02 notified`);switchView('leads');
+}
+function insertCandidate(){
+  const name=clean(document.getElementById('f-name').value.trim());if(!name)return showToast('Name required');
+  const role=clean(document.getElementById('f-role').value.trim())||'General',source=document.getElementById('f-source').value,match=clampNum('f-match',0,100,80),aiScore=clampNum('f-aiscore',0,10,0,1);
+  const id='CND-'+(400+candidates.length+1);let stage='Applied';
+  if(match>=80)stage=aiScore>=8.5?'Shortlisted by AI':'Interview Ready';else if(match>=50)stage='Screened';
+  candidates.unshift({id,name,role,match,score:aiScore||'—',stage,salary:clampNum('f-salary',0,10000000,0)});
+  talent.unshift({name,source,role,match,stage:c2t(stage),action:'Just now',agent:'EMP-06'});
+  saveData('candidates',candidates);saveData('talent',talent);
+  addLog('EMP-06',`CV screened for ${name} — Match ${match}% → ${stage}`,'$0.12','Verified');
+  if(stage==='Shortlisted by AI')addLog('EMP-07',`AI interview scorecard for ${name}: ${aiScore}/10 — pushed to client`,'$0.35','Pushed');
+  closeModal();renderCandidates();renderTalent();renderLogs();
+  showSteps(`Candidate Pipeline — ${name}`,CAND_STAGES,CAND_STAGES.indexOf(stage));
+  showToast(`Candidate ${name} added (Match ${match}%)`);switchView(currentUser.role==='company'?'company':'talent');
+}
+function insertCohort(){
+  const id=clean(document.getElementById('f-cid').value.trim())||('COH-2026-'+String.fromCharCode(65+cohorts.length));
+  const track=clean(document.getElementById('f-track').value.trim())||'New Program',enrolled=clampNum('f-enrolled',1,100000,50);
+  cohorts.push({id,track,enrolled,completion:0,interviews:0,certified:0,placed:0,salary:'—'});saveData('cohorts',cohorts);
+  addLog('EMP-08',`New training cohort created: ${id} — ${track} (${enrolled} seats)`,'$0.00','Live');
+  closeModal();renderCohorts();renderLogs();
+  showSteps(`Cohort Created — ${id}`,['Created','Students Enrolled','Training Started','Certified','Placed'],0);
+  showToast(`Cohort ${id} created`);switchView('university');
+}
+function insertInvoice(){if(currentUser.role!=='admin')return showToast('Only admin can create invoices');
+  const type=document.getElementById('f-itype').value,org=clean(document.getElementById('f-iorg').value.trim())||'Unknown',desc=clean(document.getElementById('f-idesc').value.trim())||type,amount=clampNum('f-iamount',0,10000000,0);
+  if(!(amount>0))return showToast('Amount must be greater than 0');const id='INV-2026-'+(100+invoices.length);
+  invoices.unshift({id,type,org,desc,amount,status:'Pending',date:new Date().toISOString().slice(0,10)});saveData('invoices',invoices);
+  addLog('EMP-08',`Invoice ${id} created — ${type} for ${org} ($${amount})`,'$0.03','Pending');
+  closeModal();renderBilling();renderLogs();
+  showSteps(`Invoice Lifecycle — ${id}`,INV_STATUSES,0);
+  showToast(`Invoice ${id} created (Pending)`);switchView('billing');
+}
+function downloadBillingPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  let list=invoices,titleOrg='All Accounts';
+  if(currentUser.role==='company'){list=invoices.filter(i=>i.org.toLowerCase().includes('fincore'));titleOrg='FinCore Systems Ltd.'}
+  if(currentUser.role==='university'){list=invoices.filter(i=>i.org.toLowerCase().includes('nordic'));titleOrg='Nordic Tech University'}
+  const total=list.reduce((s,i)=>s+i.amount,0),paid=list.filter(i=>i.status==='Paid').reduce((s,i)=>s+i.amount,0),pending=list.filter(i=>i.status==='Pending').reduce((s,i)=>s+i.amount,0);
+  doc.setFillColor(15,23,42);doc.rect(0,0,210,32,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(16);doc.setFont('helvetica','bold');
+  doc.text('TalentFlow AI — Billing & Fees Report',14,14);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');
+  doc.text(`Generated for: ${currentUser.name}  |  ${titleOrg}`,14,22);
+  doc.text(`Date: ${new Date().toLocaleDateString('en-GB')}  ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`,14,28);
+  doc.setTextColor(30,41,59);doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text('Summary',14,42);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text(`Total Invoices: ${list.length}`,14,50);doc.text(`Total Amount: $${total.toLocaleString()}`,60,50);
+  doc.text(`Paid: $${paid.toLocaleString()}`,120,50);doc.text(`Outstanding: $${pending.toLocaleString()}`,160,50);
+  const rows=list.map(i=>[i.id,i.type,i.org,i.desc.substring(0,40),'$'+i.amount.toLocaleString(),i.status,i.date]);
+  doc.autoTable({startY:56,head:[['Invoice ID','Type','Organization','Description','Amount','Status','Date']],body:rows,theme:'striped',headStyles:{fillColor:[30,41,59],textColor:255,fontSize:8},bodyStyles:{fontSize:7.5,textColor:[30,41,59]},alternateRowStyles:{fillColor:[248,250,252]},margin:{left:14,right:14},styles:{cellPadding:2.5}});
+  const finalY=doc.lastAutoTable.finalY+12;
+  doc.setFontSize(8);doc.setTextColor(100,116,139);
+  doc.text('This report is generated from the TalentFlow AI platform. Status changes and new invoices are reflected in real time.',14,finalY);
+  doc.text('Confidential — for authorized users only.',14,finalY+5);
+  doc.text('© TalentFlow AI  ·  Autonomous HR & Talent Platform',14,finalY+12);
+  const filename=`TalentFlow_Billing_${titleOrg.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.pdf`;
+  doc.save(filename);
+  showToast('Billing PDF downloaded: '+filename);
+  addLog('EMP-08',`Billing PDF downloaded by ${currentUser.name} (${list.length} invoices)`,'$0.00','Exported');
+  renderLogs();
+}
+const liveActions=[{agent:'EMP-01',action:'Scraped 28 new hiring signals from LinkedIn',cost:'$0.22'},{agent:'EMP-06',action:'Scored 12 new CVs — 4 ≥ 85% match',cost:'$0.18'},{agent:'EMP-07',action:'Completed AI interview (Score 8.7) — scorecard ready',cost:'$0.40'},{agent:'EMP-02',action:'Booked discovery call with new university lead',cost:'$0.05'},{agent:'EMP-08',action:'90-day guarantee timer started for latest hire',cost:'$0.02'},{agent:'EMP-03',action:'Generated 2 recruitment banners for open roles',cost:'$0.15'},{agent:'EMP-05',action:'Redis cache warmed after traffic spike',cost:'$0.00'},{agent:'EMP-04',action:'Hotfixed mobile layout on candidate dashboard',cost:'$0.10'}];
+function simulateLive(){showToast('Simulating live agent activity…');let i=0;const interval=setInterval(()=>{if(i>=liveActions.length){clearInterval(interval);showToast('Simulation finished');return}const a=liveActions[i];addLog(a.agent,a.action,a.cost,'Live');renderLogs();i++},1400)}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
+(function(){const saved=localStorage.getItem('tf2_user');if(saved){try{currentUser=JSON.parse(saved);if(!USERS[currentUser.key])throw 0;showApp();return}catch{}}})();
+</script>
+</body>
+</html>
